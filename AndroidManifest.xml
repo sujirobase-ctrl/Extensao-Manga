@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="eu.kanade.tachiyomi.extension.all.mangafireplus" android:versionCode="2" android:versionName="V1">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+ <uses-feature android:name="tachiyomi.extension" android:required="false"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <application android:label="MangaFire Plus" android:icon="@drawable/icon" android:allowBackup="false">
+  <meta-data android:name="tachiyomi.extensionLib" android:value="1.4"/>
+  <meta-data android:name="tachiyomi.extension.class" android:value="eu.kanade.tachiyomi.extension.all.mangafireplus.MangaFireFactory"/>
+  <meta-data android:name="tachiyomi.extension.nsfw" android:value="1"/>
+ </application>
+</manifest>

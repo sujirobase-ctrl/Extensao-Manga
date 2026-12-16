@@ -1,0 +1,185 @@
+package eu.kanade.tachiyomi.extension.all.mangafireplus;
+
+import eu.kanade.tachiyomi.source.online.HttpSource;
+import eu.kanade.tachiyomi.source.model.*;
+import okhttp3.*;
+import org.json.*;
+import java.util.*;
+import java.io.IOException;
+import java.net.URLEncoder;
+
+ public final class MangaFire extends HttpSource implements eu.kanade.tachiyomi.source.ConfigurableSource {
+ private final String language;
+ public MangaFire(String lang){language=lang;}
+ public String getName(){return "MangaFire Plus";}
+ public String getLang(){return language;}
+ public String getBaseUrl(){return "https://mangafire.to";}
+ public boolean getSupportsLatest(){return true;}
+ public void setupPreferenceScreen(androidx.preference.PreferenceScreen screen){
+  androidx.preference.SwitchPreferenceCompat automatic=new androidx.preference.SwitchPreferenceCompat(screen.getContext());
+  automatic.setKey("mangafire_auto_names");automatic.setTitle("Buscar nomes alternativos automaticamente");
+  automatic.setSummary("Consulta títulos de mangá em inglês, japonês e romaji no AniList. Envia o nome pesquisado e guarda os resultados neste dispositivo.");
+  automatic.setDefaultValue(Names.prefs().getBoolean("enabled",true));
+  automatic.setOnPreferenceChangeListener((p,v)->{Names.prefs().edit().putBoolean("enabled",(Boolean)v).apply();return true;});
+  screen.addPreference(automatic);
+ }
+ public OkHttpClient getClient(){return getNetwork().getCloudflareClient();}
+ public Headers.Builder headersBuilder(){return super.headersBuilder().set("Referer",getBaseUrl()+"/").set("Accept","application/json");}
+ private static String enc(String s){try{return URLEncoder.encode(s,"UTF-8");}catch(Exception e){throw new IllegalArgumentException(e);}}
+ private String code(){return language.toLowerCase(Locale.ROOT);}
+ private Request api(String path,Map<String,String> params){
+  TreeMap<String,String> sorted=new TreeMap<>(params);StringBuilder canonical=new StringBuilder(path),url=new StringBuilder(getBaseUrl()+"/api"+path);
+  int i=0;
+  for(Map.Entry<String,String> e:sorted.entrySet()){
+   canonical.append(i==0?'?':'&').append(e.getKey().replace("[]","[0]")).append('=').append(e.getValue());
+   url.append(i++==0?'?':'&').append(enc(e.getKey())).append('=').append(enc(e.getValue()));
+  }
+  url.append(i==0?'?':'&').append("vrf=").append(enc(Vrf.sign(canonical.toString())));
+  return new Request.Builder().url(url.toString()).headers(getHeaders()).get().build();
+ }
+ private Request api(String path){return api(path,Collections.emptyMap());}
+ private JSONObject json(Response r){
+  try{
+   if(!r.isSuccessful()){
+    String body=r.peekBody(2048).string();
+    if(r.code()==403&&body.contains("captcha_required"))throw new IOException("MangaFire pede verificação. Abra o site no WebView do Dantotsu, resolva a verificação e tente novamente.");
+    throw new IOException("MangaFire retornou HTTP "+r.code()+". Tente novamente ou abra o WebView.");
+   }
+   if(r.body()==null)throw new IOException("Resposta vazia do MangaFire.");
+   return new JSONObject(r.body().string());
+  }catch(Exception e){throw new IllegalStateException(e.getMessage(),e);}
+ }
+ private Request list(int page,String query,String order){
+  Map<String,String> params=new HashMap<>();
+  params.put("languages[]",code());params.put("page",String.valueOf(page));params.put("limit","50");
+  if(query!=null&&!query.trim().isEmpty())params.put("keyword",query.trim());
+  if(order!=null)params.put("order["+order+"]","desc");
+  return api("/titles",params);
+ }
+ public Request popularMangaRequest(int page){return list(page,null,"views_30d");}
+ public Request latestUpdatesRequest(int page){return list(page,null,"chapter_updated_at");}
+ public Request searchMangaRequest(int page,String q,FilterList filters){
+  String query=q.trim();
+  if(query.matches("https://mangafire\\.to/(?:title|manga)/[^/?#]+/?(?:[?#].*)?"))return api("/titles/"+hid(query));
+  if(query.isEmpty())return list(page,query,null);
+  Names names=Names.find(query);
+  return list(page,names.first(),null).newBuilder().tag(Names.class,names).build();
+ }
+ public MangasPage searchMangaParse(Response r){
+  Names names=(Names)r.request().tag(Names.class);
+  MangasPage first=parseList(r,names);
+  if(names==null||names.id==0||!"1".equals(r.request().url().queryParameter("page")))return first;
+  LinkedHashMap<String,SManga> results=new LinkedHashMap<>();
+  for(SManga m:first.getMangas()){
+   results.put(m.getUrl(),m);
+   if(names.rank(m.getTitle())>=90)return first;
+  }
+  int attempts=0;
+  for(String alias:names.titles){
+   if(alias.equals(names.first()))continue;
+   if(++attempts>3)break;
+   try(Response next=getClient().newCall(list(1,alias,null)).execute()){
+    if(!next.isSuccessful())break;
+    MangasPage page=parseList(next,names);boolean matched=false;
+    for(SManga m:page.getMangas()){results.put(m.getUrl(),m);if(names.rank(m.getTitle())>=90)matched=true;}
+    if(matched)break;
+   }catch(IOException e){break;}
+  }
+  List<SManga> out=new ArrayList<>(results.values());out.sort((a,b)->Integer.compare(names.rank(b.getTitle()),names.rank(a.getTitle())));
+  return new MangasPage(out,false);
+ }
+ private MangasPage parseList(Response r,Names names){
+  JSONObject data=json(r);JSONArray items=data.optJSONArray("items");
+  if(items==null){
+   JSONObject detail=data.optJSONObject("data");
+   if(detail!=null&&!detail.optString("hid").isEmpty())return new MangasPage(Collections.singletonList(manga(detail)),false);
+   throw new IllegalStateException("Lista de mangás em formato inesperado.");
+  }
+  List<SManga> out=new ArrayList<>();
+  for(int i=0;i<items.length();i++){JSONObject o=items.optJSONObject(i);if(o!=null&&!o.optString("hid").isEmpty())out.add(manga(o));}
+  String query=responseKeyword(r);
+  if(names!=null)out.sort((a,b)->Integer.compare(names.rank(b.getTitle()),names.rank(a.getTitle())));
+  else if(!query.isEmpty())out.sort((a,b)->Integer.compare(searchRank(b.getTitle(),query),searchRank(a.getTitle(),query)));
+  JSONObject meta=data.optJSONObject("meta");return new MangasPage(out,meta!=null&&meta.optBoolean("hasNext",false));
+ }
+ private static String responseKeyword(Response r){String q=r.request().url().queryParameter("keyword");return q==null?"":q;}
+ private static int searchRank(String title,String query){
+  String t=java.text.Normalizer.normalize(title,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]","");
+  String q=java.text.Normalizer.normalize(query,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]","");
+  return !q.isEmpty()&&t.equals(q)?2:!q.isEmpty()&&t.contains(q)?1:0;
+ }
+ public MangasPage popularMangaParse(Response r){return searchMangaParse(r);}
+ public MangasPage latestUpdatesParse(Response r){return searchMangaParse(r);}
+ private static String value(JSONObject o,String key){return o.isNull(key)?"":o.optString(key,"");}
+ private static String names(JSONObject o,String key){
+  JSONArray a=o.optJSONArray(key);if(a==null)return "";List<String> out=new ArrayList<>();
+  for(int i=0;i<a.length();i++){JSONObject v=a.optJSONObject(i);if(v!=null&&!value(v,"title").isEmpty())out.add(value(v,"title"));}
+  return String.join(", ",out);
+ }
+ private static String text(String html){return org.jsoup.Jsoup.parse(html).text();}
+ private SManga manga(JSONObject o){
+  SManga m=SManga.Companion.create();String hid=o.optString("hid"),slug=value(o,"slug");
+  m.setUrl("/title/"+hid+(slug.isEmpty()?"":"-"+slug));m.setTitle(value(o,"title"));
+  JSONObject poster=o.optJSONObject("poster");if(poster!=null)m.setThumbnail_url(value(poster,"large").isEmpty()?value(poster,"medium"):value(poster,"large"));
+  m.setAuthor(names(o,"authors"));m.setArtist(names(o,"artists"));
+  String genres=names(o,"genres"),themes=names(o,"themes");m.setGenre(genres+(themes.isEmpty()?"":(genres.isEmpty()?"":", ")+themes));
+  String description=text(value(o,"synopsisHtml"));JSONArray alt=o.optJSONArray("altTitles");
+  if(alt!=null&&alt.length()>0){List<String> titles=new ArrayList<>();for(int i=0;i<alt.length();i++)if(!alt.isNull(i))titles.add(alt.optString(i));description+="\n\nTítulos alternativos\n"+String.join(" • ",titles);}
+  m.setDescription(description.trim());
+  String status=value(o,"status");
+  m.setStatus(status.equals("finished")||status.equals("completed")?2:status.equals("releasing")?1:status.equals("hiatus")?4:status.equals("cancelled")?5:0);
+  return m;
+ }
+ static String hid(String url){
+  String path=url.replaceFirst("^https?://[^/]+","").replaceFirst("[?#].*$","").replaceAll("/+$","");
+  String s=path.substring(path.lastIndexOf('/')+1);
+  return s.contains(".")?s.substring(s.lastIndexOf('.')+1):s.contains("-")?s.substring(0,s.indexOf('-')):s;
+ }
+ public Request mangaDetailsRequest(SManga m){return api("/titles/"+hid(m.getUrl()));}
+ public SManga mangaDetailsParse(Response r){JSONObject d=json(r).optJSONObject("data");if(d==null)throw new IllegalStateException("Ficha ausente.");return manga(d);}
+ private Request chapters(String hid,int page){
+  Map<String,String> p=new HashMap<>();p.put("language",code());p.put("sort","number");p.put("order","desc");p.put("page",String.valueOf(page));p.put("limit","200");
+  return api("/titles/"+hid+"/chapters",p);
+ }
+ public Request chapterListRequest(SManga m){return chapters(hid(m.getUrl()),1);}
+ public List<SChapter> chapterListParse(Response response){
+  JSONObject data=json(response);String path=response.request().url().encodedPath();
+  String id=path.split("/")[3];List<SChapter> out=new ArrayList<>();Set<Long> seen=new HashSet<>();
+  int page=1;
+  while(true){
+   JSONArray items=data.optJSONArray("items");if(items==null)throw new IllegalStateException("Capítulos em formato inesperado.");
+   for(int i=0;i<items.length();i++){
+    JSONObject o=items.optJSONObject(i);if(o==null)continue;
+    long cid=o.optLong("id");if(cid<=0||!seen.add(cid))continue;
+    SChapter c=SChapter.Companion.create();double number=o.optDouble("number",0);String numberText=number==(long)number?String.valueOf((long)number):String.valueOf(number);
+    c.setUrl("/title/"+id+"/"+cid+"-chapter-"+numberText+"-"+code());
+    c.setName("Cap. "+numberText+(value(o,"name").isEmpty()?"":" — "+value(o,"name")));
+    c.setChapter_number((float)number);c.setDate_upload(o.optLong("createdAt")*1000L);c.setScanlator(value(o,"type"));out.add(c);
+   }
+   JSONObject meta=data.optJSONObject("meta");
+   if(meta==null||!meta.optBoolean("hasNext",page<meta.optInt("lastPage",page)))break;
+   if(page>=150)throw new IllegalStateException("Lista de capítulos excedeu o limite. Atualize a ficha.");
+   try(Response next=getClient().newCall(chapters(id,++page)).execute()){data=json(next);}catch(IOException e){throw new IllegalStateException(e);}
+  }
+  out.sort((a,b)->Float.compare(b.getChapter_number(),a.getChapter_number()));return out;
+ }
+ public Request pageListRequest(SChapter c){
+  String last=c.getUrl().substring(c.getUrl().lastIndexOf('/')+1);
+  if(!last.matches("[0-9]+-chapter-.*"))throw new IllegalArgumentException("Atualize os capítulos desta obra.");
+  return api("/chapters/"+last.substring(0,last.indexOf('-')));
+ }
+ public List<Page> pageListParse(Response r){
+  JSONObject data=json(r).optJSONObject("data");JSONArray a=data==null?null:data.optJSONArray("pages");
+  if(a==null||a.length()==0)throw new IllegalStateException("O capítulo não retornou páginas.");
+  List<Page> out=new ArrayList<>();
+  for(int i=0;i<a.length();i++){
+   JSONObject p=a.optJSONObject(i);String url=p==null?"":value(p,"url");
+   if(!url.startsWith("https://"))throw new IllegalStateException("URL de página inválida.");
+   out.add(new Page(i,"",url,null));
+  }
+  return out;
+ }
+ public String imageUrlParse(Response r){throw new UnsupportedOperationException("URL de imagem já informada na página.");}
+ public String getChapterUrl(SChapter c){return getBaseUrl()+c.getUrl();}
+ public String getMangaUrl(SManga m){return getBaseUrl()+m.getUrl();}
+}

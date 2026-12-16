@@ -1,0 +1,7 @@
+MangaFire Plus
+Adaptation for Dantotsu's legacy manga source API.
+The request signer and API structure are derived from Keiyoushi MangaFire.
+https://github.com/keiyoushi/extensions-source/tree/main/src/all/mangafire
+Copyright holders of Keiyoushi extensions-source.
+Licensed under the Apache License, Version 2.0.
+This adaptation is independently built and locally signed.

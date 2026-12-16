@@ -1,0 +1,30 @@
+# Signing material and local configuration
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+local.properties
+inputs/
+tools/
+# Generated files and diagnostics
+__pycache__/
+*.pyc
+*.class
+*.apk
+*.idsig
+*.log
+*.png
+!res/**/*.png
+decoded/
+original/
+stubs/
+api/
+out/
+dex/
+dist/
+*.i64
+*.idb
