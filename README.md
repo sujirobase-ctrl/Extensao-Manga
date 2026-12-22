@@ -1,6 +1,6 @@
 # MangaFire Plus
 
-Extensão de mangá para a API legada de fontes do Dantotsu e aplicativos compatíveis. Publicação V1, baseada na versão funcional 1.4.2 e validada no Dantotsu 3.2.2 em Android 15.
+Extensão de mangá para a API de fontes do Dantotsu e aplicativos compatíveis. Publicação V1, baseada na versão funcional 1.4.2 e validada no Dantotsu 3.2.2.
 
 O APK está na [release V1](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V1). A fonte MangaFire Plus disponibiliza PT-BR, PT, inglês, japonês, espanhol e francês. A validação mais extensa foi em PT-BR.
 
@@ -9,6 +9,17 @@ A extensão pesquisa obras, carrega detalhes, lista capítulos paginados e entre
 A busca automática consulta no AniList nomes de mangá em inglês, japonês, romaji e sinônimos confirmados. Prioriza correspondências exatas e tenta variantes no MangaFire. Não há cadastro manual por obra. Se não conseguir identificar metadados suficientes, mantém a busca direta do site.
 
 Na engrenagem, Buscar nomes alternativos automaticamente permite desligar a consulta. Quando ativada, o título é enviado ao AniList e os metadados ficam no dispositivo. O nome encontrado pode aparecer em inglês enquanto os capítulos continuam em PT-BR.
+
+**API v2 e renovação de chaves**
+
+A extensão usa a API `/api/v2` do MangaFire. Cada requisição é assinada com o parâmetro `vrf`:
+
+    token = base36(epochSeconds / 600)
+    vrf   = keyId + "." + token + "." + base64url(HMAC-SHA256(hmacKey, token + "\n" + pathAndQuery)[0..12])
+
+As respostas com `x-enc: 1` vêm em AES-256-GCM (12 bytes de IV, ciphertext e tag de 16 bytes) com o texto claro em DEFLATE cru de um JSON UTF-8.
+
+As chaves (`keyId`, HMAC e AES) mudam a cada build do site. A extensão busca a home do MangaFire, compara o `window.__build` e, quando o build muda, executa o polyfill do próprio site em um WebView oculto com um hook em `crypto.subtle.importKey` e `XMLHttpRequest.open` para capturar as novas chaves. Elas ficam em cache nas preferências do app e são reutilizadas nos próximos inícios; as constantes embutidas no código são apenas fallback.
 
 **Compilação no Windows**
 
@@ -28,6 +39,8 @@ Para o teste local, obtenha org.json 20240303 e coloque o JAR antes do Android n
 Passaram 13 verificações locais e 22 buscas em oito obras dentro do processo do Dantotsu. As variantes em inglês, japonês e romaji retornaram o mesmo identificador por obra em PT-BR.
 
 Também foram abertas fichas e páginas no leitor. Uma rodada adicional conferiu o download de 254 imagens, com decodificação Android, em capítulos do começo, meio e fim de One Piece, Frieren e Demon Slayer. Foram os capítulos 1/601/1201, 1/74/147 e 1/103/205, respectivamente. O extra 205.5 de Demon Slayer não foi aprovado por timeout e HTTP 522. Há capítulos ausentes na resposta PT-BR da fonte. Isso descreve a verificação realizada, sem garantir disponibilidade futura.
+
+Na correção da API v2, foram verificados no Dantotsu 3.2.2 (emulador Android 12): busca por Chainsaw Man, ficha da obra, lista com 228 capítulos, leitura com 135 páginas e imagens do CDN respondendo 200. A renovação automática de chaves também foi conferida, incluindo o reaproveitamento do cache após reiniciar o aplicativo.
 
 Download offline e recuperação de CAPTCHA não foram testados nesta publicação. A leitura foi validada em PT-BR e inglês. Os outros idiomas estão registrados, mas sem a mesma cobertura. A fonte depende da disponibilidade e das mudanças do MangaFire.
 
