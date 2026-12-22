@@ -57,8 +57,8 @@ with zipfile.ZipFile('base.apk','a') as z:
 run(sdk/'zipalign.exe','-f','4','base.apk','aligned.apk')
 sign=['java','-jar',sdk/'lib/apksigner.jar']
 if args.keystore:
- run(*sign,'sign','--ks',args.keystore.resolve(),'--ks-key-alias',args.key_alias,'--ks-pass','env:APK_STORE_PASSWORD','--out','MangaFire-Plus-V1.apk','aligned.apk')
- run(*sign,'verify','MangaFire-Plus-V1.apk')
+ run(*sign,'sign','--ks',args.keystore.resolve(),'--ks-key-alias',args.key_alias,'--ks-pass','env:APK_STORE_PASSWORD','--out','MangaFire-Plus-V2.apk','aligned.apk')
+ run(*sign,'verify','MangaFire-Plus-V2.apk')
 else:
- shutil.copyfile('aligned.apk','MangaFire-Plus-V1-unsigned.apk')
+ shutil.copyfile('aligned.apk','MangaFire-Plus-V2-unsigned.apk')
  print('Unsigned APK created. Supply --keystore and --key-alias to sign a local build.')

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="eu.kanade.tachiyomi.extension.all.mangafireplus" android:versionCode="2" android:versionName="V1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="eu.kanade.tachiyomi.extension.all.mangafireplus" android:versionCode="3" android:versionName="V2">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
  <uses-feature android:name="tachiyomi.extension" android:required="false"/>
  <uses-permission android:name="android.permission.INTERNET"/>
