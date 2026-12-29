@@ -62,9 +62,15 @@ final class Vrf {
 
  private static volatile Keys keys=new Keys(KEY_ID_FALLBACK,unmask(HMAC_KEY_FALLBACK_B64),unmask(AES_KEY_FALLBACK_B64),"");
  private static volatile long lastCheck=0L;
+ private static volatile Context appContextRef;
  private static final Object LOCK=new Object();
 
  private Vrf(){}
+
+ /** Keeps an application context supplied by the host (settings screen) as a fallback. */
+ static void attachContext(Context context){
+  if(context!=null)try{appContextRef=context.getApplicationContext();}catch(Throwable ignored){}
+ }
 
  static void invalidate(){lastCheck=0L;}
 
@@ -113,6 +119,12 @@ final class Vrf {
      }catch(Throwable ignored){}
     }
    }
+  }catch(Throwable ignored){}
+  if(appContextRef!=null)return appContextRef;
+  try{
+   Class<?> at=Class.forName("android.app.ActivityThread");
+   Object app=at.getMethod("currentApplication").invoke(null);
+   if(app instanceof Context)return (Context)app;
   }catch(Throwable ignored){}
   return null;
  }

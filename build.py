@@ -1,4 +1,5 @@
 import pathlib as p,subprocess as s,os,zipfile,shutil
+import xml.etree.ElementTree as ET
 P=p.Path
 os.chdir(P(__file__).resolve().parent)
 import argparse
@@ -31,7 +32,8 @@ stub('okhttp3','Request','class Request {public HttpUrl url(){return null;}publi
 stub('okhttp3','HttpUrl','class HttpUrl {public String encodedPath(){return null;}public String queryParameter(String k){return null;}}')
 stub('okhttp3','Response','class Response implements java.io.Closeable {public boolean isSuccessful(){return true;}public int code(){return 0;}public String header(String n){return null;}public ResponseBody body(){return null;}public ResponseBody peekBody(long n){return null;}public Request request(){return null;}public void close(){}}')
 stub('okhttp3','ResponseBody','class ResponseBody {public String string() throws java.io.IOException{return null;}public byte[] bytes() throws java.io.IOException{return null;}}')
-stub('okhttp3','OkHttpClient','class OkHttpClient {public Call newCall(Request r){return null;}}')
+stub('okhttp3','Interceptor','interface Interceptor { Response intercept(Chain chain) throws java.io.IOException; interface Chain { Request request(); Response proceed(Request request) throws java.io.IOException; }}')
+stub('okhttp3','OkHttpClient','class OkHttpClient {public Builder newBuilder(){return null;} public static class Builder {public Builder addInterceptor(Interceptor i){return this;} public OkHttpClient build(){return null;}} public Call newCall(Request r){return null;}}')
 stub('okhttp3','Call','interface Call {Response execute() throws java.io.IOException;}')
 stub('org.jsoup','Jsoup','class Jsoup {public static org.jsoup.nodes.Document parse(String s){return null;}}')
 stub('org.jsoup.nodes','Document','class Document {public String text(){return null;}}')
@@ -56,9 +58,11 @@ with zipfile.ZipFile('base.apk','a') as z:
  z.write('NOTICE.txt','assets/NOTICE.txt')
 run(sdk/'zipalign.exe','-f','4','base.apk','aligned.apk')
 sign=['java','-jar',sdk/'lib/apksigner.jar']
+version=ET.parse('AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
+apk='MangaFire-Plus-'+version+'.apk'
 if args.keystore:
- run(*sign,'sign','--ks',args.keystore.resolve(),'--ks-key-alias',args.key_alias,'--ks-pass','env:APK_STORE_PASSWORD','--out','MangaFire-Plus-V2.apk','aligned.apk')
- run(*sign,'verify','MangaFire-Plus-V2.apk')
+ run(*sign,'sign','--ks',args.keystore.resolve(),'--ks-key-alias',args.key_alias,'--ks-pass','env:APK_STORE_PASSWORD','--out',apk,'aligned.apk')
+ run(*sign,'verify',apk)
 else:
- shutil.copyfile('aligned.apk','MangaFire-Plus-V2-unsigned.apk')
+ shutil.copyfile('aligned.apk',apk.replace('.apk','-unsigned.apk'))
  print('Unsigned APK created. Supply --keystore and --key-alias to sign a local build.')

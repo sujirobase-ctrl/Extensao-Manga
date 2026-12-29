@@ -1,15 +1,23 @@
 # MangaFire Plus
 
-Extensão de mangá para Dantotsu e aplicativos compatíveis com a API de fontes do Tachiyomi, baseada na versão funcional 1.4.2.
+Extensão de mangá para Dantotsu e aplicativos compatíveis com a API de fontes do Tachiyomi/Aniyomi, baseada na versão funcional 1.4.2.
 
 ## Downloads
 
-- **[V2 (Latest)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V2)** — versão atual, com suporte à API v2 do MangaFire.
+- **[V3 (1.4.4)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V3)** — versão atual. `versionName=1.4.4`, `versionCode=4`, assinada com a mesma chave da V2.
+- **[V2 (Outdated)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V2)** — suporte à API v2, mas com o nome de versão `V2` rejeitado pelo Dartotsu.
 - **[V1 (Outdated)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V1)** — versão antiga, incompatível com a API atual do MangaFire.
 
-A V2 está assinada com uma chave diferente da V1. Se você tem a V1 instalada, desinstale-a antes de instalar a V2.
+Quem tem a V2 instalada pode atualizar diretamente para a V3. A V2 usou uma chave diferente da V1; quem ainda está na V1 precisa desinstalá-la antes.
 
-A fonte MangaFire Plus disponibiliza PT-BR, PT, inglês, japonês, espanhol e francês. A validação mais extensa foi em PT-BR.
+A fonte MangaFire Plus disponibiliza PT-BR, PT, inglês, japonês, espanhol e francês. A validação mais extensa foi em PT-BR e inglês.
+
+## O que a V3 adapta
+
+- Corrige o nome de versão para `1.4.4` (`versionCode` 4). O Dartotsu lê a API `1.4` do prefixo do nome de versão; o antigo `V2` era rejeitado antes de carregar a fonte. O pacote e os IDs das fontes permanecem iguais.
+- Corrige a renovação de chaves (`Vrf`) para funcionar em qualquer aplicativo hospedeiro: obtém o contexto pelo `ani.dantotsu.App` (Dantotsu), por `ActivityThread.currentApplication()` (Aniyomi/Anikku/Animiru/Dartotsu) ou pela tela de configurações. Antes, fora do Dantotsu, o contexto era nulo, as chaves embutidas expiravam e a API respondia 403 `key_retired` indefinidamente.
+- Trata respostas 403 com mensagens claras (`key_retired`, `captcha_required`, desafio Cloudflare, HTML) e invalida o cache de chaves quando o serviço informa `key_retired`.
+- Mantém a API v2, a assinatura `vrf`, a descriptografia AES-256-GCM + DEFLATE, a busca automática por nomes no AniList e os capítulos paginados.
 
 ## Recursos
 
@@ -28,33 +36,32 @@ A extensão usa a API `/api/v2` do MangaFire. Cada requisição é assinada com 
 
 As respostas com `x-enc: 1` vêm em AES-256-GCM (12 bytes de IV, ciphertext e tag de 16 bytes) com o texto claro em DEFLATE cru de um JSON UTF-8.
 
-As chaves (`keyId`, HMAC e AES) mudam a cada build do site. A extensão busca a home do MangaFire, compara o `window.__build` e, quando o build muda, executa o polyfill do próprio site em um WebView oculto com um hook em `crypto.subtle.importKey` e `XMLHttpRequest.open` para capturar as novas chaves. Elas ficam em cache nas preferências do app e são reutilizadas nos próximos inícios; as constantes embutidas no código são apenas fallback.
+As chaves (`keyId`, HMAC e AES) mudam a cada build do site. A extensão busca a home do MangaFire, compara o `window.__build` e, quando o build muda, executa o polyfill do próprio site em um WebView oculto com um hook em `crypto.subtle.importKey` e `XMLHttpRequest.open` para capturar as novas chaves. Elas ficam em cache nas preferências do app e são reutilizadas nos próximos inícios; as constantes embutidas no código são apenas fallback. A primeira consulta após uma troca de build pode levar alguns segundos enquanto as chaves são extraídas.
 
 ## Compilação no Windows
 
-Requer Python 3, JDK 21, Android platform 35 e Android build-tools. API da fonte, OkHttp e Jsoup são fornecidos pelo aplicativo. Os stubs são usados só na compilação e não entram no APK.
+Requer Python 3, JDK 21, Android platform 36 e Android build-tools 36 (testado com `36.0.0` e `android-36`). API da fonte, OkHttp e Jsoup são fornecidos pelo aplicativo. Os stubs são usados só na compilação e não entram no APK.
 
-    python build.py --build-tools "$env:ANDROID_SDK_ROOT\build-tools\35.0.0" --android-jar "$env:ANDROID_SDK_ROOT\platforms\android-35\android.jar"
+    python build.py --build-tools "$env:ANDROID_SDK_ROOT\build-tools\36.0.0" --android-jar "$env:ANDROID_SDK_ROOT\platforms\android-36\android.jar"
 
-Sem keystore, o comando gera um APK sem assinatura. Para assinar, acrescente `--keystore` e `--key-alias` e defina `APK_STORE_PASSWORD` no ambiente. A chave das releases não é distribuída. Outra assinatura não atualiza uma instalação anterior.
+Sem keystore, o comando gera `MangaFire-Plus-1.4.4-unsigned.apk`. Para assinar, acrescente `--keystore` e `--key-alias` e defina `APK_STORE_PASSWORD` no ambiente; o resultado é `MangaFire-Plus-1.4.4.apk`. A chave das releases não é distribuída. Outra assinatura não atualiza uma instalação anterior.
 
-Para o teste local, obtenha org.json 20240303 e coloque o JAR antes do Android no classpath.
+Para o teste local de nomes, obtenha org.json 20240303 e coloque o JAR antes do Android no classpath.
 
-    javac -encoding UTF-8 -cp "json.jar;$env:ANDROID_SDK_ROOT\platforms\android-35\android.jar" -d tests Names.java tests/NamesTest.java
-    java -cp "tests;json.jar;$env:ANDROID_SDK_ROOT\platforms\android-35\android.jar" eu.kanade.tachiyomi.extension.all.mangafireplus.NamesTest
+    javac -encoding UTF-8 -cp "json.jar;$env:ANDROID_SDK_ROOT\platforms\android-36\android.jar" -d tests Names.java tests/NamesTest.java
+    java -cp "tests;json.jar;$env:ANDROID_SDK_ROOT\platforms\android-36\android.jar" eu.kanade.tachiyomi.extension.all.mangafireplus.NamesTest
 
 ## Validação
 
-Passaram 13 verificações locais e 22 buscas em oito obras dentro do processo do Dantotsu. As variantes em inglês, japonês e romaji retornaram o mesmo identificador por obra em PT-BR.
+Passaram 13 verificações locais de nomes. Na V2, foram verificados no Dantotsu 3.2.2 busca, ficha, lista de capítulos, leitura e imagens do CDN.
 
-Na V2, foram verificados no Dantotsu 3.2.2 (emulador Android 12): busca por Chainsaw Man, ficha da obra, lista com 228 capítulos, leitura com 135 páginas e imagens do CDN respondendo 200. A renovação automática de chaves também foi conferida, incluindo o reaproveitamento do cache após reiniciar o aplicativo.
+Na V3 (build 1.4.4), a validação em emulador Android 12 (API 32) cobriu:
 
-A validação de leitura da V1 abrangeu 254 imagens em nove capítulos de One Piece, Frieren e Demon Slayer. A disponibilidade dos capítulos depende da fonte. O extra 205.5 de Demon Slayer não foi aprovado por timeout e HTTP 522.
+- **Dartotsu 1.2.2:** a fonte MangaFire Plus (en) carrega Populares; busca por One Piece; ficha; 1203 capítulos; leitor com 52 páginas e imagens do CDN respondendo 200; renovação automática de chaves após a rotação do site.
+- **Dantotsu 3.2.2:** o APK 1.4.4 assinado com a mesma chave da V2 foi instalado sobre a V2; a lista de capítulos em PT-BR foi atualizada (1164 capítulos) e o leitor abriu com as páginas do CDN.
 
-Download offline e recuperação de CAPTCHA não foram testados. A leitura foi validada em PT-BR e inglês; os outros idiomas estão registrados, mas sem a mesma cobertura. A fonte depende da disponibilidade e das mudanças do MangaFire.
+Animiru e Anikku carregam extensões de anime, não a API de mangá desta extensão. Download offline e recuperação interativa de CAPTCHA não foram testados; quando o site exigir verificação no navegador, abra a fonte no WebView. A disponibilidade e as mudanças do MangaFire podem afetar a fonte.
 
 ## Licença e atribuição
 
 O assinador de requisições e a estrutura da API derivam da extensão pública MangaFire do Keiyoushi. Consulte `LICENSE` e `NOTICE.txt` para Apache 2.0 e a atribuição.
-
-O nome de versão do APK é V2. A versão da API de extensão é declarada explicitamente no manifesto (`tachiyomi.extensionLib` = 1.4), mantendo os códigos de atualização anteriores. Essa declaração foi conferida no carregador do Dantotsu 3.2.2. Outros clientes que dependam exclusivamente do prefixo numérico do nome de versão podem precisar de adaptação.

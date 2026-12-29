@@ -16,6 +16,7 @@ import java.net.URLEncoder;
  public String getBaseUrl(){return "https://mangafire.to";}
  public boolean getSupportsLatest(){return true;}
  public void setupPreferenceScreen(androidx.preference.PreferenceScreen screen){
+  try{Vrf.attachContext(screen.getContext());}catch(Throwable ignored){}
   androidx.preference.SwitchPreferenceCompat automatic=new androidx.preference.SwitchPreferenceCompat(screen.getContext());
   automatic.setKey("mangafire_auto_names");automatic.setTitle("Buscar nomes alternativos automaticamente");
   automatic.setSummary("Consulta títulos de mangá em inglês, japonês e romaji no AniList. Envia o nome pesquisado e guarda os resultados neste dispositivo.");
@@ -23,7 +24,25 @@ import java.net.URLEncoder;
   automatic.setOnPreferenceChangeListener((p,v)->{Names.prefs().edit().putBoolean("enabled",(Boolean)v).apply();return true;});
   screen.addPreference(automatic);
  }
- public OkHttpClient getClient(){return getNetwork().getCloudflareClient();}
+ private volatile OkHttpClient client;
+ public synchronized OkHttpClient getClient(){
+  if(client==null)client=getNetwork().getCloudflareClient().newBuilder().addInterceptor(chain->{
+   Response response=chain.proceed(chain.request());
+   if(response.code()!=403)return response;
+   try(Response denied=response){
+    String body=denied.peekBody(4096).string();
+    String kind=body.contains("captcha_required")?"verificação manual necessária":
+     "challenge".equals(denied.header("cf-mitigated"))?"verificação no navegador necessária":
+     body.trim().startsWith("<")?"acesso recusado pelo site":"requisição recusada pela API";
+    if(body.contains("key_retired")){
+     Vrf.invalidate();
+     throw new IOException("MangaFire HTTP 403: chave desativada pelo serviço (key_retired). A integração precisa de uma chave válida.");
+    }
+    throw new IOException("MangaFire HTTP 403: "+kind+". Abra a fonte no WebView.");
+   }
+  }).build();
+  return client;
+ }
  public Headers.Builder headersBuilder(){return super.headersBuilder().set("Referer",getBaseUrl()+"/").set("Accept","application/json");}
  private static String enc(String s){
   try{
@@ -48,7 +67,7 @@ import java.net.URLEncoder;
   try{
    if(!r.isSuccessful()){
     String body=r.peekBody(4096).string();
-    if(r.code()==403&&body.contains("key_retired")){Vrf.invalidate();throw new IOException("Chaves do MangaFire expiraram. Tente novamente.");}
+    if(r.code()==403&&body.contains("key_retired")){Vrf.invalidate();throw new IOException("MangaFire HTTP 403: chave desativada pelo serviço (key_retired). A integração precisa de uma chave válida.");}
     if(r.code()==403&&body.contains("captcha_required"))throw new IOException("MangaFire pede verificação. Abra o site no WebView do Dantotsu, resolva a verificação e tente novamente.");
     String message="";
     try{message=new JSONObject(body).optString("message","");}catch(Exception ignored){}
