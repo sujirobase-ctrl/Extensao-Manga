@@ -1,12 +1,19 @@
-# MangaFire_V3 (1.4.4)
+# MangaFire_V4 (1.4.5)
 
-- Corrige o `versionName` para `1.4.4` e incrementa o `versionCode` para 4; o prefixo `1.4` é aceito pelo Dartotsu e o build usa a versão do manifesto no nome dos APKs.
-- Corrige a obtenção de contexto em `Vrf`: além do `ani.dantotsu.App` (Dantotsu), usa `ActivityThread.currentApplication()` e o contexto da tela de configurações. Fora do Dantotsu, as chaves embutidas expiravam sem renovação e a API retornava 403 `key_retired`.
-- Trata respostas 403 (`key_retired`, `captcha_required`, desafio Cloudflare e HTML) com mensagens específicas e invalida o cache de chaves em `key_retired`.
-- Mantém API v2, assinatura `vrf`, AES-256-GCM + DEFLATE, busca automática via AniList e capítulos paginados.
-- Assinada com a mesma chave da V2 (atualização direta para quem já tem a V2).
-- Validada em Dartotsu 1.2.2 (Populares, busca, ficha, 1203 capítulos e leitura com 52 páginas) e Dantotsu 3.2.2 (capítulos PT-BR e leitor) em Android 12 (API 32).
-- Assets publicados: `MangaFire_V3.apk` e `MangaFire_V3-source.zip` (padrão `MangaFire_VX`).
+- Adiciona a fonte Español (Latinoamérica) (`es-la`): agora são os 7 idiomas do site (en, fr, es, es-la, pt, pt-br, ja).
+- Capítulos passam a usar `language=all` por padrão ("Todos os idiomas"), exibindo todas as traduções disponíveis da obra, como o filtro "All languages" do site.
+- O campo Scanlator recebe o idioma do capítulo (`PT-BR`, `PT`, `EN`, `ES`, `ES-LA`, `FR`, `JA`), permitindo filtrar por idioma no seletor de Scanlator do cliente.
+- Nova preferência **Idioma dos capítulos** nas configurações da fonte: Todos os idiomas (padrão), cada idioma individual ou "Seguir idioma da fonte".
+- `versionName` 1.4.5 e `versionCode` 5; usa a mesma chave da V2/V3 (atualização direta).
+- Assets publicados: `MangaFire_V4.apk` e `MangaFire_V4-source.zip` (padrão `MangaFire_VX`).
+- Validado em Dartotsu 1.2.2 (418 capítulos em 5 idiomas na obra de teste; filtro para 84 capítulos PT-BR pelas configurações; leitura PT-BR com 38 páginas) e Dantotsu 3.2.2 (418 capítulos salvos e filtro de Scanlator por idioma).
+
+# MangaFire_V3 (1.4.4, Outdated)
+
+- Corrigia o `versionName` para `1.4.4` e o `versionCode` para 4, permitindo o carregamento no Dartotsu.
+- Corrigia a obtenção de contexto em `Vrf` fora do Dantotsu (`ActivityThread.currentApplication()` e contexto da tela de configurações); antes as chaves expiravam e a API retornava 403 `key_retired`.
+- Tratava respostas 403 com mensagens específicas e invalidava o cache de chaves em `key_retired`.
+- Mantinha API v2, assinatura `vrf`, AES-256-GCM + DEFLATE, busca automática via AniList e capítulos paginados.
 
 # MangaFire_V2 (Outdated)
 

@@ -42,6 +42,7 @@ prefs='androidx.preference'
 stub(prefs,'Preference','class Preference {public void setKey(String s){} public void setTitle(CharSequence s){} public void setSummary(CharSequence s){} public void setDefaultValue(Object v){} public interface OnPreferenceChangeListener{boolean onPreferenceChange(Preference p,Object v);} public void setOnPreferenceChangeListener(OnPreferenceChangeListener l){} }')
 stub(prefs,'PreferenceScreen','class PreferenceScreen {public android.content.Context getContext(){return null;} public boolean addPreference(Preference p){return true;} }')
 stub(prefs,'SwitchPreferenceCompat','class SwitchPreferenceCompat extends Preference {public SwitchPreferenceCompat(android.content.Context c){}}')
+stub(prefs,'ListPreference','class ListPreference extends Preference {public ListPreference(android.content.Context c){} public void setEntries(CharSequence[] e){} public void setEntryValues(CharSequence[] e){} public void setValue(String v){} public String getValue(){return null;}}')
 import shutil
 for folder in ['api','out','dex']:
  target=P(folder).resolve()

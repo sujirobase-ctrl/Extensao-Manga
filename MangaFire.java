@@ -23,6 +23,15 @@ import java.net.URLEncoder;
   automatic.setDefaultValue(Names.prefs().getBoolean("enabled",true));
   automatic.setOnPreferenceChangeListener((p,v)->{Names.prefs().edit().putBoolean("enabled",(Boolean)v).apply();return true;});
   screen.addPreference(automatic);
+  androidx.preference.ListPreference chapterLang=new androidx.preference.ListPreference(screen.getContext());
+  chapterLang.setKey("mangafire_chapter_language");chapterLang.setTitle("Idioma dos capítulos");
+  chapterLang.setSummary("%s");chapterLang.setDefaultValue("all");
+  chapterLang.setEntries(new String[]{"Todos os idiomas","English","Português (Brasil)","Português","Español","Español (Latinoamérica)","Français","日本語","Seguir idioma da fonte"});
+  chapterLang.setEntryValues(new String[]{"all","en","pt-br","pt","es","es-la","fr","ja","source"});
+  String chapterPref;try{chapterPref=Names.prefs().getString("mangafire_chapter_language","all");}catch(Throwable e){chapterPref="all";}
+  chapterLang.setValue(chapterPref);
+  chapterLang.setOnPreferenceChangeListener((p,v)->{Names.prefs().edit().putString("mangafire_chapter_language",String.valueOf(v)).apply();return true;});
+  screen.addPreference(chapterLang);
  }
  private volatile OkHttpClient client;
  public synchronized OkHttpClient getClient(){
@@ -189,8 +198,16 @@ import java.net.URLEncoder;
  }
  public Request mangaDetailsRequest(SManga m){return api("/titles/"+hid(m.getUrl()));}
  public SManga mangaDetailsParse(Response r){JSONObject d=json(r).optJSONObject("data");if(d==null)throw new IllegalStateException("Ficha ausente.");return manga(d);}
+ private String chapterLanguage(){
+  try{
+   String v=Names.prefs().getString("mangafire_chapter_language","all");
+   if(v==null||v.isEmpty())return "all";
+   if("source".equals(v))return code();
+   return v.toLowerCase(Locale.ROOT);
+  }catch(Throwable e){return "all";}
+ }
  private Request chapters(String hid,int page){
-  Map<String,String> p=new LinkedHashMap<>();p.put("language",code());p.put("page",String.valueOf(page));p.put("limit","200");p.put("with_total","1");
+  Map<String,String> p=new LinkedHashMap<>();p.put("language",chapterLanguage());p.put("page",String.valueOf(page));p.put("limit","200");p.put("with_total","1");
   return api("/titles/"+hid+"/chapters",p);
  }
  public Request chapterListRequest(SManga m){return chapters(hid(m.getUrl()),1);}
@@ -207,7 +224,9 @@ import java.net.URLEncoder;
     SChapter c=SChapter.Companion.create();double number=o.optDouble("number",0);String numberText=number==(long)number?String.valueOf((long)number):String.valueOf(number);
     c.setUrl("/title/"+id+"/chapter/"+cid);
     c.setName("Cap. "+numberText+(value(o,"name").isEmpty()?"":" — "+value(o,"name")));
-    c.setChapter_number((float)number);c.setDate_upload(o.optLong("created_at")*1000L);c.setScanlator(value(o,"type"));out.add(c);
+    c.setChapter_number((float)number);c.setDate_upload(o.optLong("created_at")*1000L);
+    String lang=value(o,"language").toUpperCase(Locale.ROOT);String kind=value(o,"type");
+    c.setScanlator(lang.isEmpty()?kind:lang);out.add(c);
    }
    JSONObject meta=data.optJSONObject("meta");
    if(meta==null)break;
