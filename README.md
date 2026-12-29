@@ -4,15 +4,15 @@ Extensão de mangá para Dantotsu e aplicativos compatíveis com a API de fontes
 
 ## Downloads
 
-- **[V3 (1.4.4)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V3)** — versão atual. `versionName=1.4.4`, `versionCode=4`, assinada com a mesma chave da V2.
-- **[V2 (Outdated)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V2)** — suporte à API v2, mas com o nome de versão `V2` rejeitado pelo Dartotsu.
-- **[V1 (Outdated)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V1)** — versão antiga, incompatível com a API atual do MangaFire.
+- **[MangaFire_V3](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/MangaFire_V3)** — versão atual. `versionName=1.4.4`, `versionCode=4`, assinada com a mesma chave da V2. Arquivos: `MangaFire_V3.apk` e `MangaFire_V3-source.zip`.
+- **[MangaFire_V2 (Outdated)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V2)** — suporte à API v2, mas com o nome de versão `V2` rejeitado pelo Dartotsu.
+- **[MangaFire_V1 (Outdated)](https://github.com/sujirobase-ctrl/Extensao-Manga/releases/tag/V1)** — versão antiga, incompatível com a API atual do MangaFire.
 
-Quem tem a V2 instalada pode atualizar diretamente para a V3. A V2 usou uma chave diferente da V1; quem ainda está na V1 precisa desinstalá-la antes.
+Quem tem a V2 instalada pode atualizar diretamente para o MangaFire_V3. A V2 usou uma chave diferente da V1; quem ainda está na V1 precisa desinstalá-la antes.
 
 A fonte MangaFire Plus disponibiliza PT-BR, PT, inglês, japonês, espanhol e francês. A validação mais extensa foi em PT-BR e inglês.
 
-## O que a V3 adapta
+## O que o MangaFire_V3 adapta
 
 - Corrige o nome de versão para `1.4.4` (`versionCode` 4). O Dartotsu lê a API `1.4` do prefixo do nome de versão; o antigo `V2` era rejeitado antes de carregar a fonte. O pacote e os IDs das fontes permanecem iguais.
 - Corrige a renovação de chaves (`Vrf`) para funcionar em qualquer aplicativo hospedeiro: obtém o contexto pelo `ani.dantotsu.App` (Dantotsu), por `ActivityThread.currentApplication()` (Aniyomi/Anikku/Animiru/Dartotsu) ou pela tela de configurações. Antes, fora do Dantotsu, o contexto era nulo, as chaves embutidas expiravam e a API respondia 403 `key_retired` indefinidamente.
@@ -44,7 +44,7 @@ Requer Python 3, JDK 21, Android platform 36 e Android build-tools 36 (testado c
 
     python build.py --build-tools "$env:ANDROID_SDK_ROOT\build-tools\36.0.0" --android-jar "$env:ANDROID_SDK_ROOT\platforms\android-36\android.jar"
 
-Sem keystore, o comando gera `MangaFire-Plus-1.4.4-unsigned.apk`. Para assinar, acrescente `--keystore` e `--key-alias` e defina `APK_STORE_PASSWORD` no ambiente; o resultado é `MangaFire-Plus-1.4.4.apk`. A chave das releases não é distribuída. Outra assinatura não atualiza uma instalação anterior.
+Sem keystore, o comando gera `MangaFire-Plus-1.4.4-unsigned.apk`. Para assinar, acrescente `--keystore` e `--key-alias` e defina `APK_STORE_PASSWORD` no ambiente; o resultado é `MangaFire-Plus-1.4.4.apk`. O APK assinado é publicado na release como `MangaFire_V3.apk` (padrão `MangaFire_VX`, com X = número da versão da release) e o zip do código-fonte como `MangaFire_V3-source.zip`. A chave das releases não é distribuída. Outra assinatura não atualiza uma instalação anterior.
 
 Para o teste local de nomes, obtenha org.json 20240303 e coloque o JAR antes do Android no classpath.
 
@@ -55,7 +55,7 @@ Para o teste local de nomes, obtenha org.json 20240303 e coloque o JAR antes do 
 
 Passaram 13 verificações locais de nomes. Na V2, foram verificados no Dantotsu 3.2.2 busca, ficha, lista de capítulos, leitura e imagens do CDN.
 
-Na V3 (build 1.4.4), a validação em emulador Android 12 (API 32) cobriu:
+No MangaFire_V3 (build 1.4.4), a validação em emulador Android 12 (API 32) cobriu:
 
 - **Dartotsu 1.2.2:** a fonte MangaFire Plus (en) carrega Populares; busca por One Piece; ficha; 1203 capítulos; leitor com 52 páginas e imagens do CDN respondendo 200; renovação automática de chaves após a rotação do site.
 - **Dantotsu 3.2.2:** o APK 1.4.4 assinado com a mesma chave da V2 foi instalado sobre a V2; a lista de capítulos em PT-BR foi atualizada (1164 capítulos) e o leitor abriu com as páginas do CDN.

@@ -1,4 +1,4 @@
-# V3 (1.4.4)
+# MangaFire_V3 (1.4.4)
 
 - Corrige o `versionName` para `1.4.4` e incrementa o `versionCode` para 4; o prefixo `1.4` é aceito pelo Dartotsu e o build usa a versão do manifesto no nome dos APKs.
 - Corrige a obtenção de contexto em `Vrf`: além do `ani.dantotsu.App` (Dantotsu), usa `ActivityThread.currentApplication()` e o contexto da tela de configurações. Fora do Dantotsu, as chaves embutidas expiravam sem renovação e a API retornava 403 `key_retired`.
@@ -6,8 +6,9 @@
 - Mantém API v2, assinatura `vrf`, AES-256-GCM + DEFLATE, busca automática via AniList e capítulos paginados.
 - Assinada com a mesma chave da V2 (atualização direta para quem já tem a V2).
 - Validada em Dartotsu 1.2.2 (Populares, busca, ficha, 1203 capítulos e leitura com 52 páginas) e Dantotsu 3.2.2 (capítulos PT-BR e leitor) em Android 12 (API 32).
+- Assets publicados: `MangaFire_V3.apk` e `MangaFire_V3-source.zip` (padrão `MangaFire_VX`).
 
-# V2 (Outdated)
+# MangaFire_V2 (Outdated)
 
 Versão anterior da MangaFire Plus, com suporte à API v2 do MangaFire.
 
@@ -18,7 +19,7 @@ Versão anterior da MangaFire Plus, com suporte à API v2 do MangaFire.
 - Renovação automática das chaves quando o build do site muda, via WebView oculto executando o polyfill do próprio site, com cache nas preferências do app e fallback embutido.
 - `versionCode` 3 e `versionName` V2; assinada com chave diferente da V1.
 
-# V1 (Outdated)
+# MangaFire_V1 (Outdated)
 
 Versão antiga, incompatível com a API atual do MangaFire. Mantida apenas para histórico.
 
